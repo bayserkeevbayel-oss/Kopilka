@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Копилка · Регистрация</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0f;
+            --surface: #141418;
+            --surface2: #1c1c22;
+            --border: #2a2a35;
+            --accent: #c8ff47;
+            --text: #f0f0f0;
+            --muted: #666680;
+            --expense: #ff6b6b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Фон с сеткой */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                    linear-gradient(rgba(200,255,71,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(200,255,71,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 24px;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .auth-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .auth-subtitle {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.05em;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: #0d0d0f;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Unbounded', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(200,255,71,0.3);
+        }
+
+        .auth-btn:active { transform: translateY(0); }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .auth-link {
+            color: var(--accent);
+            text-decoration: none;
+            margin-left: 4px;
+        }
+        .auth-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-header">
+        <div class="auth-title">Регистрация</div>
+        <div class="auth-subtitle">Создайте аккаунт в Копилке</div>
+    </div>
+
+    <div class="input-group">
+        <label>Имя</label>
+        <input type="text" id="regName" placeholder="Введите имя">
+    </div>
+
+    <div class="input-group">
+        <label>Фамилия</label>
+        <input type="text" id="regSurname" placeholder="Введите фамилию">
+    </div>
+
+    <div class="input-group">
+        <label>Пароль</label>
+        <input type="password" id="regPassword" placeholder="••••••••">
+    </div>
+
+    <button class="auth-btn" onclick="sendRegistration()">Создать аккаунт</button>
+
+    <div class="auth-footer">
+        Уже есть аккаунт?<a href="/dashbort.html" class="auth-link">Войти</a>
+    </div>
+</div>
+
+<script>
+    async function sendRegistration() {
+        const name = document.getElementById('regName').value.trim();
+        const surname = document.getElementById('regSurname').value.trim();
+        const password = document.getElementById('regPassword').value;
+
+        if (!name || !surname || !password) {
+            alert('Пожалуйста, заполните все поля!');
+            return;
+        }
+
+        const data = {
+            name: name,
+            surname: surname,
+            password: password
+        };
+
+        try {
+            const response = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                alert('🎉 ' + result.message);
+                // После успешной регистрации перекидываем на главную
+                window.location.href = '/dashbort.html';
+            } else {
+                alert('❌ Ошибка: ' + result.message);
+            }
+        } catch (error) {
+            console.error('Ошибка:', error);
+            alert('❌ Нет связи с сервером');
+        }
+    }
+
+    // Регистрация по нажатию Enter в поле пароля
+    document.getElementById('regPassword').addEventListener('keydown', e => {
+        if (e.key === 'Enter') sendRegistration();
+    });
+</script>
+</body>
+</html>

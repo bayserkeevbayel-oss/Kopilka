@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Копилка</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0f;
+            --surface: #141418;
+            --surface2: #1c1c22;
+            --border: #2a2a35;
+            --accent: #c8ff47;
+            --accent2: #ff6b6b;
+            --accent3: #47c8ff;
+            --text: #f0f0f0;
+            --muted: #666680;
+            --income: #c8ff47;
+            --expense: #ff6b6b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Фон с сеткой */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                    linear-gradient(rgba(200,255,71,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(200,255,71,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 0 16px 120px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ШАПКА */
+        header {
+            padding: 32px 0 24px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 32px;
+        }
+
+        .app-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.3em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        /* ГЛАВНАЯ ЦИФРА */
+        .balance-block {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .balance-label {
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .balance-amount {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(42px, 10vw, 72px);
+            font-weight: 900;
+            line-height: 1;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+        }
+
+        .balance-amount.positive { color: var(--accent); }
+        .balance-amount.negative { color: var(--expense); }
+        .balance-amount.zero { color: var(--muted); }
+
+        .balance-currency {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(14px, 3vw, 22px);
+            font-weight: 300;
+            color: var(--muted);
+            margin-left: 8px;
+        }
+
+        .balance-glow {
+            position: absolute;
+            width: 200px;
+            height: 60px;
+            background: var(--accent);
+            opacity: 0.06;
+            filter: blur(40px);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: background 0.4s;
+        }
+
+        /* СТАТИСТИКА */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stat-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .stat-dot.income { background: var(--income); box-shadow: 0 0 8px var(--income); }
+        .stat-dot.expense { background: var(--expense); box-shadow: 0 0 8px var(--expense); }
+
+        .stat-info { flex: 1; }
+        .stat-label { font-size: 9px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+        .stat-value { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; margin-top: 2px; }
+        .stat-value.income { color: var(--income); }
+        .stat-value.expense { color: var(--expense); }
+
+        /* ФОРМА ДОБАВЛЕНИЯ */
+        .add-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 28px;
+        }
+
+        .add-section-title {
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .type-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 18px;
+        }
+
+        .type-btn {
+            padding: 10px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all 0.2s;
+            letter-spacing: 0.05em;
+        }
+
+        .type-btn.active-income {
+            background: rgba(200,255,71,0.15);
+            color: var(--income);
+        }
+
+        .type-btn.active-expense {
+            background: rgba(255,107,107,0.15);
+            color: var(--expense);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group.full { grid-column: 1 / -1; }
+
+        label {
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        input, select, textarea {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+
+        select option { background: var(--surface2); }
+        textarea { resize: none; height: 60px; font-size: 12px; }
+
+        .add-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: #0d0d0f;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Unbounded', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+        }
+
+        .add-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(200,255,71,0.3);
+        }
+
+        .add-btn:active { transform: translateY(0); }
+
+        /* ИСТОРИЯ */
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .history-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover { border-color: var(--expense); color: var(--expense); }
+
+        /* ГРУППЫ ПО МЕСЯЦАМ */
+        .month-group { margin-bottom: 28px; }
+
+        .month-label {
+            font-size: 9px;
+            letter-spacing: 0.3em;
+            color: var(--muted);
+            text-transform: uppercase;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .month-balance {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .month-balance.pos { color: var(--income); }
+        .month-balance.neg { color: var(--expense); }
+
+        /* КАРТОЧКА ТРАНЗАКЦИИ */
+        .tx-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .tx-card:hover { border-color: var(--border); transform: translateX(2px); }
+
+        .tx-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .tx-icon.income { background: rgba(200,255,71,0.12); }
+        .tx-icon.expense { background: rgba(255,107,107,0.12); }
+
+        .tx-info { flex: 1; min-width: 0; }
+
+        .tx-desc {
+            font-size: 13px;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tx-meta {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 2px;
+            letter-spacing: 0.05em;
+        }
+
+        .tx-amount {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .tx-amount.income { color: var(--income); }
+        .tx-amount.expense { color: var(--expense); }
+
+        .tx-delete {
+            background: transparent;
+            border: none;
+            color: var(--border);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .tx-delete:hover { color: var(--expense); background: rgba(255,107,107,0.1); }
+
+        /* ПУСТОЕ СОСТОЯНИЕ */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+        }
+
+        .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
+        .empty-text { font-size: 12px; letter-spacing: 0.1em; }
+
+        /* УВЕДОМЛЕНИЕ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 24px;
+            border-radius: 100px;
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            white-space: nowrap;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* БЕГУЩАЯ ПОЛОСА ЦИФРЫ */
+        .balance-amount.bump {
+            animation: bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes bump {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        /* СКРОЛЛ */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        @media (max-width: 480px) {
+            .input-row { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="app-title">💰 Копилка · Кошелёк</div>
+        <div class="balance-block">
+            <div class="balance-glow" id="balanceGlow"></div>
+            <div class="balance-label">Текущий баланс</div>
+            <div>
+                <span class="balance-amount positive" id="balanceDisplay">0</span>
+                <span class="balance-currency">сом</span>
+            </div>
+        </div>
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-dot income"></div>
+                <div class="stat-info">
+                    <div class="stat-label">Доходы</div>
+                    <div class="stat-value income" id="totalIncome">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-dot expense"></div>
+                <div class="stat-info">
+                    <div class="stat-label">Расходы</div>
+                    <div class="stat-value expense" id="totalExpense">0</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ФОРМА -->
+    <div class="add-section">
+        <div class="add-section-title">Новая запись</div>
+
+        <div class="type-toggle">
+            <button class="type-btn active-income" id="btnIncome" onclick="setType('income')">▲ Доход</button>
+            <button class="type-btn" id="btnExpense" onclick="setType('expense')">▼ Расход</button>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>Сумма (сом)</label>
+                <input type="number" id="amountInput" placeholder="0" min="0" step="1">
+            </div>
+            <div class="input-group">
+                <label>Дата</label>
+                <input type="date" id="dateInput">
+            </div>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>Категория</label>
+                <select id="categoryInput">
+                    <option value="🍕 Еда">🍕 Еда</option>
+                    <option value="🚌 Транспорт">🚌 Транспорт</option>
+                    <option value="🏠 Жильё">🏠 Жильё</option>
+                    <option value="💊 Здоровье">💊 Здоровье</option>
+                    <option value="👕 Одежда">👕 Одежда</option>
+                    <option value="🎮 Развлечения">🎮 Развлечения</option>
+                    <option value="📚 Учёба">📚 Учёба</option>
+                    <option value="💼 Зарплата">💼 Зарплата</option>
+                    <option value="🎁 Подарок">🎁 Подарок</option>
+                    <option value="📱 Связь">📱 Связь</option>
+                    <option value="⚡ Коммуналка">⚡ Коммуналка</option>
+                    <option value="✏️ Другое">✏️ Другое</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Примечание</label>
+                <input type="text" id="noteInput" placeholder="Краткое описание...">
+            </div>
+        </div>
+
+        <button class="add-btn" onclick="addTransaction()">+ ДОБАВИТЬ</button>
+    </div>
+
+    <!-- ИСТОРИЯ -->
+    <div>
+        <div class="history-header">
+            <div class="history-title">ИСТОРИЯ</div>
+            <button class="clear-btn" onclick="clearAll()">Очистить всё</button>
+        </div>
+        <div id="historyList"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let currentType = 'income';
+
+    // Установить сегодня как дату по умолчанию
+    document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+    // Переключение кнопок Доход / Расход
+    function setType(type) {
+        currentType = type;
+        const btnIncome = document.getElementById('btnIncome');
+        const btnExpense = document.getElementById('btnExpense');
+        btnIncome.className = 'type-btn' + (type === 'income' ? ' active-income' : '');
+        btnExpense.className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+
+        const cat = document.getElementById('categoryInput');
+        if (type === 'income') {
+            cat.value = cat.querySelector('option[value="💼"]') ? '💼 ' : cat.options[0].value;
+        } else {
+            cat.value = cat.options[0].value;
+        }
+    }
+
+    // ОТПРАВКА ДАННЫХ В JAVA БЭКЕНД (MySQL)
+    async function addTransaction() {
+        const amount = parseFloat(document.getElementById('amountInput').value);
+        const date = document.getElementById('dateInput').value;
+        const category = document.getElementById('categoryInput').value;
+        const note = document.getElementById('noteInput').value.trim();
+
+        if (!amount || amount <= 0) { showToast('Введите сумму!'); return; }
+        if (!date) { showToast('Выберите дату!'); return; }
+
+        // Формируем JSON-объект в точном соответствии с полями Java-класса Transaction
+        const txData = {
+            type: currentType,
+            amount: amount,
+            date: date,
+            category: category,
+            note: note || category
+        };
+
+        try {
+            // Отправляем POST запрос на наш Java бэкенд
+            const response = await fetch('/api/transactions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(txData)
+            });
+
+            if (response.ok) {
+                document.getElementById('amountInput').value = '';
+                document.getElementById('noteInput').value = '';
+                showToast(currentType === 'income' ? '✅ Доход добавлен в БД!' : '✅ Расход добавлен в БД!');
+
+                // Перерисовываем интерфейс актуальными данными из базы
+                await renderFromServer();
+            } else {
+                showToast('❌ Ошибка при сохранении на сервере');
+            }
+        } catch (error) {
+            console.error("Ошибка сети:", error);
+            showToast('❌ Нет связи с сервером');
+        }
+    }
+
+    // ЗАГРУЗКА ДАННЫХ ИЗ JAVA И ОТРИСОВКА ИНТЕРФЕЙСА
+    async function renderFromServer() {
+        try {
+            // 1. Получаем список всех транзакций из базы
+            const txResponse = await fetch('/api/transactions');
+            const serverTransactions = await txResponse.json();
+
+            // 2. Получаем текущий баланс, рассчитанный на Java
+            const balanceResponse = await fetch('/api/transactions/balance');
+            const balance = await balanceResponse.json();
+
+            // Подсчет общих доходов и расходов для карточек статистики
+            let totalIncome = 0, totalExpense = 0;
+            serverTransactions.forEach(t => {
+                if (t.type === 'income') totalIncome += t.amount;
+                else totalExpense += t.amount;
+            });
+
+            // Обновляем главный баланс на экране
+            const el = document.getElementById('balanceDisplay');
+            const glow = document.getElementById('balanceGlow');
+
+            el.textContent = (balance < 0 ? '−' : '') + formatNum(balance);
+            el.className = 'balance-amount ' + (balance > 0 ? 'positive' : balance < 0 ? 'negative' : 'zero');
+            el.classList.add('bump');
+            setTimeout(() => el.classList.remove('bump'), 500);
+
+            if (balance < 0) glow.style.background = 'var(--expense)';
+            else glow.style.background = 'var(--accent)';
+
+            document.getElementById('totalIncome').textContent = formatNum(totalIncome);
+            document.getElementById('totalExpense').textContent = formatNum(totalExpense);
+
+            // Группировка истории по месяцам
+            const groups = {};
+            serverTransactions.forEach(t => {
+                const d = new Date(t.date);
+                const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(t);
+            });
+
+            const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+            const container = document.getElementById('historyList');
+
+            if (!serverTransactions.length) {
+                container.innerHTML = `
+                <div class="empty-state">
+                  <div class="empty-icon">📭</div>
+                  <div class="empty-text">Записей пока нет<br>Добавьте первую транзакцию</div>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = Object.keys(groups).sort((a,b) => b.localeCompare(a)).map(key => {
+                const [year, month] = key.split('-');
+                const items = groups[key];
+                const monthIncome = items.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+                const monthExpense = items.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+                const monthDiff = monthIncome - monthExpense;
+
+                const label = `${monthNames[parseInt(month)-1]} ${year}`;
+                const diffStr = (monthDiff >= 0 ? '+' : '−') + formatNum(monthDiff) + ' сом';
+
+                return `
+                <div class="month-group">
+                  <div class="month-label">
+                    <span>${label}</span>
+                    <span class="month-balance ${monthDiff >= 0 ? 'pos' : 'neg'}">${diffStr}</span>
+                  </div>
+                  ${items.sort((a,b)=>b.date.localeCompare(a.date)).map(t => {
+                    const d = new Date(t.date + 'T00:00:00');
+                    const dayStr = d.toLocaleDateString('ru-RU', {day:'2-digit', month:'short'});
+                    const icon = t.category.split(' ')[0];
+                    return `
+                      <div class="tx-card">
+                        <div class="tx-icon ${t.type}">${icon}</div>
+                        <div class="tx-info">
+                          <div class="tx-desc">${t.note}</div>
+                          <div class="tx-meta">${dayStr} · ${t.category.split(' ').slice(1).join(' ')}</div>
+                        </div>
+                        <div class="tx-amount ${t.type}">${t.type==='expense'?'−':'+'}${formatNum(t.amount)}</div>
+                        <button class="tx-delete" onclick="deleteTransactionFromServer(${t.id})" title="Удалить">×</button>
+                      </div>
+                    `;
+                }).join('')}
+                </div>`;
+            }).join('');
+
+        } catch (error) {
+            console.error("Ошибка при получении данных с сервера:", error);
+        }
+    }
+
+    // УДАЛЕНИЕ ЗАПИСИ ИЗ БАЗЫ ДАННЫХ
+    async function deleteTransactionFromServer(id) {
+        if (!confirm('Удалить эту запись из базы данных?')) return;
+
+        try {
+            // Для удаления нам понадобится метод DELETE в контроллере Java. Мы добавим его на следующем шаге.
+            const response = await fetch(`/api/transactions/${id}`, { method: 'DELETE' });
+            if (response.ok) {
+                showToast('Запись удалена');
+                await renderFromServer();
+            } else {
+                showToast('Ошибка при удалении');
+            }
+        } catch (error) {
+            console.error("Ошибка удаления:", error);
+        }
+    }
+
+    // Функция заглушка для очистки (пока оставим так)
+    function clearAll() {
+        showToast('Функция полной очистки временно недоступна');
+    }
+
+    function formatNum(n) {
+        return Math.abs(n).toLocaleString('ru-RU');
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Инициализация при загрузке страницы
+    window.addEventListener('DOMContentLoaded', renderFromServer);
+
+    // Enter для добавления
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && document.activeElement.tagName === 'INPUT') addTransaction();
+    });
+</script>
+</body>
+</html>
